@@ -3,6 +3,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
+const authRoutes = require('./routes/auth.routes');
 
 /**
  * Builds the Express app without starting it.
@@ -21,7 +22,7 @@ app.get('/api/health', (req, res) => {
   res.json({ success: true, message: 'CloudLedger API is running' });
 });
 
-// Feature routes are added here in later steps.
+app.use('/api/auth', authRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
