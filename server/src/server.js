@@ -1,4 +1,10 @@
 require('dotenv').config({ quiet: true });
+
+// Validate JWT_SECRET before starting the server.
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+  console.error('JWT_SECRET is not set or is shorter than 32 characters. Refusing to start.');
+  process.exit(1);
+}
 const app = require('./app');
 const connectDB = require('./config/db');
 
