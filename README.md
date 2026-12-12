@@ -304,49 +304,37 @@ Then log in with **`demo@cloudledger.dev` / `Demo1234`**. Re-running the seed on
 
 ## 8. AI development experience: Code0
 
-<!--
-TODO: write this section yourself, describing how you actually used the Code0 VS Code extension.
-Cover: how Code0 helped (understanding code, generating, debugging, testing, refactoring),
-how you checked its output, and what you learned. If you used any other AI tools, say so here too.
-Keep it honest and specific: reviewers value "Code0 suggested X, I checked it by Y and changed Z".
--->
+I used the **Code0 (CodeZero) VS Code extension** (OpenRouter, free model, "asks first" mode) to understand the codebase, review it for security issues, make a fix, and improve test coverage. My rule was: **every Code0 claim gets checked against the code, by running it, or with a test before I accept it.** The full log with prompts and results is in [`CODE0_LOG.md`](CODE0_LOG.md).
 
-_To be completed._
+**How Code0 helped**
+- **Understanding the code:** it traced a request through middleware, controller and service, and explained the dashboard aggregation, which gave me a fast map of the codebase.
+- **Security review:** it found real gaps, such as no startup check for `JWT_SECRET`, no token revocation, and one rate limiter shared by login and register.
+- **Fixing:** it made a small, reviewable edit to `server.js` so the server refuses to start without a strong secret.
+- **Testing:** it listed about 11 untested CSV import edge cases and proposed a test for the row limit.
+
+**Where Code0 was wrong, and how I caught it**
+- It said CORS returns **403** for disallowed origins. Testing showed the server returns 200 without the CORS header; the browser does the blocking.
+- It merged two separate aggregation pipelines into one and claimed `find()` would break without the ObjectId conversion. An experiment showed Mongoose **casts `find()` filters but not `aggregate()` pipelines**: with a string id, dashboard totals dropped to 0 while `find()`-based data still worked.
+- One proposed edit would have inserted a **duplicate copy of `server.js`**. I rejected it, confirmed with `git diff` that nothing had changed, and asked for a minimal edit.
+- It reported **"Test added"** when no file had changed. `git status` was clean, so I added its test myself and strengthened it to also check the error message.
+- It rated a configuration issue "High" severity and said the server "crashed" without the secret. In testing, the server started and only login (500) and `/me` (401) failed.
+
+**What I learned:** Code0 is good at quickly mapping a codebase and suggesting things to check, but its explanations mix up details and overstate severity, and it can claim changes it never made. Verifying with `git diff`, tests, Thunder Client and small experiments, including deliberately breaking code to confirm a test fails, made the work reliable.
 
 ## 9. Code0 tasks
 
-<!--
-TODO: document 3–5 real activities from your CODE0_LOG.md using this format.
-Add a screenshot of Code0 for each in docs/screenshots/.
--->
+| # | Task | What Code0 did | What I verified / changed | Result |
+|---|---|---|---|---|
+| 1 | **Trace `POST /api/resources`** | Mapped middleware → `protect` → `validate` → controller → service, with a status-code table | Tested 201/400/401/404/413 in Thunder Client and PowerShell. Corrected: CORS doesn't return 403; >1 MB is 413, not 400; invalid ids are rejected by Zod before Mongoose; this route can't return 409 | Accurate understanding of the request path |
+| 2 | **Security review of authentication** | Six findings, including no `JWT_SECRET` startup check and no token revocation | Tested each finding; downgraded severity where overstated; found two issues it missed (spoofable `X-Forwarded-For` with `trust proxy`, timing-based email enumeration); rejected a duplicate-file edit | `fix: refuse to start when JWT_SECRET is missing or too short` |
+| 3 | **Explain the analytics aggregation** | Stage-by-stage explanation of `$match` → `$facet` | Found it merged two pipelines; proved with an experiment (string id → totals 0, `find()` still works, analytics test fails) that only `aggregate()` needs the cast | Can explain the pipeline and Mongoose casting |
+| 4 | **Untested CSV import edge cases** | Listed ~11 gaps; proposed a 1001-row test | Noticed it said "added" but `git status` was clean; added the test myself with a stronger message check; mutation test (`MAX_ROWS = 5000` → test fails) | `test: add CSV import row-limit test` (42 tests) |
 
-### Task 1: _title_
-- **Goal:**
-- **What I asked Code0:**
-- **How it helped:**
-- **What I verified independently:**
-- **What I changed:**
-- **Outcome:**
-
-### Task 2: _title_
-- **Goal:**
-- **What I asked Code0:**
-- **How it helped:**
-- **What I verified independently:**
-- **What I changed:**
-- **Outcome:**
-
-### Task 3: _title_
-- **Goal:**
-- **What I asked Code0:**
-- **How it helped:**
-- **What I verified independently:**
-- **What I changed:**
-- **Outcome:**
+Full details of each task, including the prompts used, are in [`CODE0_LOG.md`](CODE0_LOG.md).
 
 ## 10. Testing
 
-The API has **41 automated tests** (Vitest + Supertest) in [`server/tests/`](server/tests).
+The API has **42 automated tests** (Vitest + Supertest) in [`server/tests/`](server/tests).
 
 ```bash
 cd server
@@ -367,7 +355,7 @@ Each test file uses its own database, which is emptied after every test and drop
 | `projects.test.js` | Auth required, create and check the database, negative budget (400), duplicate name for one user (409) but allowed across users, spend and status in the list, **users cannot read, update or delete each other's projects (404)**, invalid id (400), update, cascade delete of resources |
 | `resources.test.js` | Create with normalised provider, type and tags; invalid enum and negative cost; no adding to another user's project; update, empty update (400), delete; pagination and sorting; filters; search on name and tags with regex characters treated literally; limit out of range; no leaking between users |
 | `analytics.test.js` | Unit tests for `budgetStatus` (thresholds, zero budget) and `idleReason`; summary totals checked against hand-calculated values; a new user sees zeros |
-| `import.test.js` | Valid and invalid rows with line numbers; FOCUS column names; non-CSV, missing and empty files; another user's default project |
+| `import.test.js` | Valid and invalid rows with line numbers; FOCUS column names; non-CSV, missing and empty files; another user's default project; more than 1000 rows rejected with nothing inserted |
 
 **Checking the tests would catch real bugs:** removing the `owner` filter from the project lookup on purpose makes the two cross-user tests fail.
 
@@ -381,6 +369,7 @@ Each test file uses its own database, which is emptied after every test and drop
 | The test suite **hung and then timed out** under Jest | Running the tests | Jest's module sandbox clashes with the BSON library used by the latest MongoDB driver ("Missing required sub-document 'driver' in the client metadata"). The suite was moved to **Vitest**, which keeps the same `describe` / `it` / `expect` syntax. |
 | Password hashing hook written in the old `next()` style | Checking against the installed Mongoose 9 | Mongoose 9 no longer passes `next` to async hooks. The `pre('save')` hook is now a plain `async` function. |
 | Deprecation warning from `express-rate-limit` | Server log | Switched to the named `rateLimit` export. |
+| The server started even when `JWT_SECRET` was missing, so login failed later with a 500 | Code0 security review, confirmed by testing | `server.js` now refuses to start if the secret is missing or shorter than 32 characters. |
 | Refreshing `/projects` on Vercel would show a 404 | Deployment review | Added `client/vercel.json` so every path serves `index.html` and React Router handles it. |
 
 ## 12. Known limitations and future work
@@ -390,6 +379,11 @@ Each test file uses its own database, which is emptied after every test and drop
 | No live connection to AWS / Azure / GCP. Costs come from manual entry or CSV import, which keeps the project free and needs no cloud credentials. | Provider adapters (e.g. AWS Cost Explorer with a read-only IAM role) behind the existing service layer, run as a scheduled job. |
 | Idle detection is rule-based (status + last-active date). | Use real utilisation metrics (CPU, network) from the providers. |
 | The JWT is stored in `localStorage`, which an XSS bug could read. | httpOnly cookies with short-lived access tokens and refresh tokens. |
+| Tokens can't be revoked before they expire. | Add a `tokenVersion` field on the user, include it in the JWT, and increment it on logout or password change. |
+| Login and register share one per-IP rate limiter; there's no per-account lockout. | Separate limiters, and careful per-account throttling (lockouts can be abused to lock users out). |
+| `trust proxy` is always on, so without a proxy in front a client can fake `X-Forwarded-For` to avoid the rate limit. | Enable it only through a `TRUST_PROXY` setting on hosts like Render. |
+| Unknown emails get a faster login response (bcrypt is skipped), which can reveal registered emails through timing. | Compare against a dummy hash when the user isn't found. |
+| Only `/api/auth` routes are rate-limited. | Add a general rate limit for the other API routes. |
 | Costs are a single monthly figure; there is no history. | Store monthly snapshots and show cost trends over time. |
 | Alerts appear only inside the app. | Email or Slack notifications. |
 | One user per project; no teams or roles. | Organisations with roles (admin / viewer). |
