@@ -45,6 +45,12 @@ function errorHandler(err, req, res, next) {
     message = 'Not authorized: invalid or expired token';
   }
 
+  // File upload problems (too large, wrong field name, ...)
+  if (err.name === 'MulterError') {
+    statusCode = 400;
+    message = err.code === 'LIMIT_FILE_SIZE' ? 'File is too large (max 1 MB)' : err.message;
+  }
+
   // Malformed JSON body
   if (err.type === 'entity.parse.failed') {
     statusCode = 400;

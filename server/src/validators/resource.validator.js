@@ -33,4 +33,17 @@ const updateResourceSchema = z
   .partial()
   .refine((data) => Object.keys(data).length > 0, { message: 'Send at least one field to update' });
 
-module.exports = { createResourceSchema, updateResourceSchema, tags };
+// Query string for GET /api/resources. Values arrive as strings, so numbers are coerced.
+const listResourcesQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
+  search: z.string().trim().max(50).optional(),
+  provider: upperEnum(PROVIDERS).optional(),
+  type: upperEnum(RESOURCE_TYPES).optional(),
+  status: upperEnum(STATUSES).optional(),
+  project: objectId.optional(),
+  sortBy: z.enum(['name', 'monthlyCost', 'createdAt', 'lastActiveAt']).default('createdAt'),
+  order: z.enum(['asc', 'desc']).default('desc'),
+});
+
+module.exports = { createResourceSchema, updateResourceSchema, listResourcesQuerySchema, tags };

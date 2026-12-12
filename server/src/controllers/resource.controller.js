@@ -1,5 +1,18 @@
 const asyncHandler = require('../utils/asyncHandler');
 const resourceService = require('../services/resource.service');
+const importService = require('../services/import.service');
+const ApiError = require('../utils/ApiError');
+
+const list = asyncHandler(async (req, res) => {
+  const { items, pagination } = await resourceService.listResources(req.user._id, req.validatedQuery);
+  res.json({ success: true, data: items, pagination });
+});
+
+const importCsv = asyncHandler(async (req, res) => {
+  if (!req.file) throw new ApiError(400, 'Attach a CSV file in the "file" field');
+  const report = await importService.importResourcesFromCsv(req.user._id, req.file.buffer, req.body.project);
+  res.status(report.imported > 0 ? 201 : 200).json({ success: true, data: report });
+});
 
 const getOne = asyncHandler(async (req, res) => {
   const resource = await resourceService.getOwnedResource(req.user._id, req.params.id);
@@ -21,4 +34,4 @@ const remove = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Resource deleted' });
 });
 
-module.exports = { getOne, create, update, remove };
+module.exports = { list, importCsv, getOne, create, update, remove };
