@@ -65,4 +65,15 @@ describe('POST /api/resources/import', () => {
     expect(res.status).toBe(404);
     expect(await Resource.countDocuments()).toBe(0);
   });
+  
+  it('rejects a file with more than 1000 data rows and inserts nothing', async () => {
+    const header = 'name,provider,type,monthlyCost,project';
+    const rows = Array.from({ length: 1001 }, (_, i) => `r${i},aws,vm,1,Payments`);
+
+    const res = await upload(auth, [header, ...rows].join('\n'));
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe('Too many rows (max 1000)');
+    expect(await Resource.countDocuments()).toBe(0);
+  });
 });
