@@ -7,7 +7,7 @@ const list = asyncHandler(async (req, res) => {
 });
 
 const getOne = asyncHandler(async (req, res) => {
-  const project = await projectService.getOwnedProject(req.user._id, req.params.id);
+  const project = await projectService.getProjectWithBudget(req.user._id, req.params.id);
   res.json({ success: true, data: project });
 });
 

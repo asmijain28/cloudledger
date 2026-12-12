@@ -17,7 +17,9 @@ const resourceFields = {
   provider: upperEnum(PROVIDERS),
   type: upperEnum(RESOURCE_TYPES),
   region: z.string().trim().max(40).optional(),
-  monthlyCost: z.coerce.number({ invalid_type_error: 'Cost must be a number' }).min(0, 'Cost cannot be negative'),
+  monthlyCost: z.coerce
+    .number({ invalid_type_error: 'Cost must be a number' })
+    .min(0, 'Cost cannot be negative'),
   status: upperEnum(STATUSES).optional(),
   tags: tags.optional(),
   lastActiveAt: z.coerce.date({ invalid_type_error: 'Invalid date' }).optional(),

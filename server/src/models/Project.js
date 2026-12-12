@@ -2,7 +2,13 @@ const mongoose = require('mongoose');
 
 const projectSchema = new mongoose.Schema(
   {
-    name: { type: String, required: [true, 'Project name is required'], trim: true, minlength: 2, maxlength: 60 },
+    name: {
+      type: String,
+      required: [true, 'Project name is required'],
+      trim: true,
+      minlength: 2,
+      maxlength: 60,
+    },
     description: { type: String, trim: true, maxlength: 300, default: '' },
     monthlyBudget: { type: Number, required: [true, 'Monthly budget is required'], min: 0 },
     owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },

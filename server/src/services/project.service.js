@@ -1,6 +1,7 @@
 const Project = require('../models/Project');
 const Resource = require('../models/Resource');
 const ApiError = require('../utils/ApiError');
+const { withBudgetInfo } = require('./analytics.service');
 
 /**
  * Every query includes { owner: userId }, so a user can only ever see their own projects.
@@ -12,8 +13,17 @@ async function getOwnedProject(userId, projectId) {
   return project;
 }
 
-function listProjects(userId) {
-  return Project.find({ owner: userId }).sort({ createdAt: -1 });
+/** Lists the user's projects, each with spent, resourceCount, usagePercent and budget status. */
+async function listProjects(userId) {
+  const projects = await Project.find({ owner: userId }).sort({ createdAt: -1 });
+  return withBudgetInfo(userId, projects);
+}
+
+/** One project with its budget information. */
+async function getProjectWithBudget(userId, projectId) {
+  const project = await getOwnedProject(userId, projectId);
+  const [withInfo] = await withBudgetInfo(userId, [project]);
+  return withInfo;
 }
 
 function createProject(userId, data) {
@@ -34,4 +44,11 @@ async function deleteProject(userId, projectId) {
   return { deletedResources: deletedCount };
 }
 
-module.exports = { getOwnedProject, listProjects, createProject, updateProject, deleteProject };
+module.exports = {
+  getOwnedProject,
+  getProjectWithBudget,
+  listProjects,
+  createProject,
+  updateProject,
+  deleteProject,
+};
