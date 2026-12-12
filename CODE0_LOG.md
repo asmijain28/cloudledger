@@ -48,3 +48,18 @@
 - **Experiment:** I temporarily replaced the conversion with `String(userId)`. The dashboard showed ₹0 spend and 0 resources, while project budget bars and idle resources (from `find()`, which is cast) still showed correct data, which proves `find()` casts and `aggregate()` doesn't. The analytics test failed (expected 1400.5, got 0). I reverted the change and all 41 tests passed again.
 - **Outcome:** No code change kept. I can now explain the pipeline correctly, and the difference between casting in `find()` and `aggregate()`. Code0's explanation sounded confident but mixed up two functions, so I checked every claim against the code.
 
+## Activity 4: Find and test an untested CSV import edge case
+- **Date:** 13-12-2026
+- **Goal:** Improve test coverage of the CSV import.
+- **Prompt to Code0:** "Look at server/src/services/import.service.js, server/src/middleware/upload.js and server/tests/import.test.js. List the edge cases of the CSV import that are NOT tested yet. Then add ONE test for the most important one to server/tests/import.test.js, following the existing style in that file. Do not change any other file."
+- **What Code0 produced:** A list of about 11 untested edge cases (file over 1 MB, wrong form field, more than 1000 rows, BOM handling, header aliases, malformed default project id, cell-level edge cases…) and one new test: uploading 1001 rows must return 400 and insert nothing. It chose the row limit as most important because it protects against bulk abuse.
+- **What I verified independently:**
+  - Code0 said it had added the test, but git status showed a clean working tree and git diff was empty. It had only shown the code in the chat and never made an edit. I couldn't retry because I'd hit the free model's daily request limit, so I added Code0's test to the file myself.
+  - Confirmed with `git diff` that only `import.test.js` changed (additions only).
+  - The test is valid: 1001 rows ≈ 25 KB, so it tests the row limit, not the 1 MB file limit.
+  - Two mistakes in its list: an empty file returns "The CSV file has no data rows", not a parse error; and an unknown provider or empty cost is a per-row failure in the report, not an HTTP 400.
+  - Mutation check: changing `MAX_ROWS` to 5000 made the new test fail; restoring it made all tests pass.
+- **What I changed:** The test only checked `status 400`, which other errors also return. I added `expect(res.body.message).toBe('Too many rows (max 1000)')` so it can only pass for the right reason and I added the test to the file by hand.
+- **Outcome:** 42 tests passing. Committed `test: add CSV import row-limit test`. The other edge cases Code0 listed are noted as future test ideas.
+- **Commit:** test: add CSV import row-limit test
+
