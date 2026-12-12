@@ -36,6 +36,19 @@ describe('Projects API', () => {
     const res = await auth(request(app).post('/api/projects')).send({ name: 'Staging', monthlyBudget: 10 });
 
     expect(res.status).toBe(409);
+    expect(res.body.message).toBe('A record with this name already exists');
+    expect(res.body.errors).toEqual([{ field: 'name', message: 'This name is already in use' }]);
+  });
+
+  it('lets two different users use the same project name', async () => {
+    const first = await createUser();
+    const second = await createUser();
+    await createProject(first.auth, { name: 'Staging' });
+    const res = await second
+      .auth(request(app).post('/api/projects'))
+      .send({ name: 'Staging', monthlyBudget: 10 });
+
+    expect(res.status).toBe(201);
   });
 
   it('lists projects with their spend and budget status', async () => {

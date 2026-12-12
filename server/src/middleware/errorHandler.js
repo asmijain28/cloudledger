@@ -32,11 +32,13 @@ function errorHandler(err, req, res, next) {
   }
 
   // Unique index violated, e.g. email already registered
+  // For compound indexes like { owner, name } report the user-facing field, not "owner".
   if (err.code === 11000) {
     statusCode = 409;
-    const field = Object.keys(err.keyValue || {})[0] || 'field';
-    message = `${field} already exists`;
-    errors = undefined;
+    const fields = Object.keys(err.keyValue || {}).filter((f) => f !== 'owner');
+    const field = fields[0] || 'value';
+    message = `A record with this ${field} already exists`;
+    errors = [{ field, message: `This ${field} is already in use` }];
   }
 
   // Bad or expired JWT
