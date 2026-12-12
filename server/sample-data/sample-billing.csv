@@ -1,0 +1,8 @@
+name,provider,type,region,monthlyCost,status,tags,project
+api-gateway,aws,network,ap-south-1,85,running,prod,Payments API
+redis-cache,aws,database,ap-south-1,140,running,prod;cache,Payments API
+ml-training-vm,gcp,vm,us-central1,620,stopped,ml;experiment,Analytics Pipeline
+log-archive,gcp,storage,asia-south1,35.5,running,logs,Analytics Pipeline
+qa-runner,azure,vm,centralindia,70,running,test,Staging
+broken-row,azure,vm,centralindia,not-a-number,running,,Staging
+orphan-row,aws,vm,us-east-1,10,running,,Project That Does Not Exist

@@ -1,0 +1,4 @@
+ResourceName,ProviderName,ServiceCategory,RegionName,BilledCost,Tags
+focus-compute-1,Amazon Web Services,Compute,ap-south-1,210.40,prod
+focus-blob-store,Microsoft,Storage,centralindia,18.75,archive
+focus-sql,Google Cloud,Databases,asia-south1,145.00,prod;db

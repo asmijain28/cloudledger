@@ -14,8 +14,15 @@ const analyticsRoutes = require('./routes/analytics.routes');
  */
 const app = express();
 
+// Behind a hosting proxy (e.g. Render) trust the first X-Forwarded-For hop,
+// so rate limiting sees the real client IP instead of the proxy's.
+app.set('trust proxy', 1);
+
+// CLIENT_URL may hold several comma-separated origins, e.g. production + preview URLs.
+const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173').split(',').map((o) => o.trim());
+
 app.use(helmet()); // security-related HTTP headers
-app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
+app.use(cors({ origin: allowedOrigins }));
 app.use(express.json({ limit: '1mb' })); // parse JSON request bodies
 if (process.env.NODE_ENV !== 'test') {
   app.use(morgan('dev')); // log each request
