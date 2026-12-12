@@ -6,13 +6,10 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "test": "jest --runInBand",
+    "test": "vitest run",
     "lint": "eslint src tests",
-    "format": "prettier --write \"src/**/*.js\" \"tests/**/*.js\""
-  },
-  "jest": {
-    "testEnvironment": "node",
-    "testTimeout": 30000
+    "format": "prettier --write \"src/**/*.js\" \"tests/**/*.js\"",
+    "test:watch": "vitest"
   },
   "license": "MIT",
   "dependencies": {
@@ -33,10 +30,10 @@
     "@eslint/js": "^9.39.5",
     "eslint": "^9.39.5",
     "globals": "^17.15.0",
-    "jest": "^30.5.2",
     "mongodb-memory-server": "^12.0.0",
     "nodemon": "^3.1.14",
     "prettier": "^3.10.2",
-    "supertest": "^7.3.2"
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.2"
   }
 }
