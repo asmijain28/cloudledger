@@ -1,5 +1,7 @@
 # ☁ CloudLedger
 
+[![CI](https://github.com/asmijain28/cloudledger/actions/workflows/ci.yml/badge.svg)](https://github.com/asmijain28/cloudledger/actions/workflows/ci.yml)
+
 **Track cloud resources, costs and budgets in one place, and catch overspending and idle resources early.**
 
 CloudLedger is a full-stack MERN application for small teams that run resources on AWS, Azure and Google Cloud. You group resources into projects with monthly budgets. CloudLedger then shows where the money goes, warns when a project nears or exceeds its budget, and flags resources that look idle but are still costing money.
@@ -292,6 +294,16 @@ Then log in with **`demo@cloudledger.dev` / `Demo1234`**. Re-running the seed on
 | client | `npm run build` | Production build into `client/dist` |
 | client | `npm run lint` | ESLint |
 
+### Run everything with Docker (one command)
+
+With Docker installed, this starts MongoDB, the API and the built frontend (served by nginx, which also forwards `/api` to the API):
+
+```bash
+docker compose up --build
+```
+
+Open **http://localhost:8080**. Data is kept in a Docker volume between runs. To load the demo account, run `docker compose exec server node src/seed.js`. Outside local use, set a real secret first: `JWT_SECRET=$(openssl rand -hex 48) docker compose up --build`.
+
 ## 7. Screenshots
 
 | | |
@@ -356,6 +368,8 @@ Each test file uses its own database, which is emptied after every test and drop
 | `resources.test.js` | Create with normalised provider, type and tags; invalid enum and negative cost; no adding to another user's project; update, empty update (400), delete; pagination and sorting; filters; search on name and tags with regex characters treated literally; limit out of range; no leaking between users |
 | `analytics.test.js` | Unit tests for `budgetStatus` (thresholds, zero budget) and `idleReason`; summary totals checked against hand-calculated values; a new user sees zeros |
 | `import.test.js` | Valid and invalid rows with line numbers; FOCUS column names; non-CSV, missing and empty files; another user's default project; more than 1000 rows rejected with nothing inserted |
+
+**Continuous integration:** every push and pull request runs [GitHub Actions](.github/workflows/ci.yml): server lint and the full test suite, client lint and production build, and a Docker image build.
 
 **Checking the tests would catch real bugs:** removing the `owner` filter from the project lookup on purpose makes the two cross-user tests fail.
 
