@@ -8,6 +8,22 @@ CloudLedger is a full-stack MERN application for small teams that run resources 
 
 ![Dashboard](docs/screenshots/dashboard.png)
 
+### Quick start (needs only Docker)
+
+```bash
+git clone https://github.com/asmijain28/cloudledger.git
+cd cloudledger
+docker compose up --build
+```
+
+In a second terminal, load the demo data:
+
+```bash
+docker compose exec server node src/seed.js
+```
+
+Open **http://localhost:8080** and log in with **`demo@cloudledger.dev` / `Demo1234`**. To run it without Docker, see [Setup and installation](#5-setup-and-installation).
+
 ---
 
 ## Table of contents
@@ -312,8 +328,6 @@ Open **http://localhost:8080**. Data is kept in a Docker volume between runs. To
 | **Projects with budget status** ![Projects](docs/screenshots/projects.png) | **Resources: search, filters, sorting, pagination** ![Resources](docs/screenshots/resources.png) |
 | **Add / edit resource** ![Add resource](docs/screenshots/add-resource.png) | **CSV import with per-line error report** ![CSV import](docs/screenshots/csv-import.png) |
 
-<!-- TODO: add a link to a short demo video (e.g. Loom or YouTube) here. -->
-
 ## 8. AI development experience: Code0
 
 I used the **Code0 (CodeZero) VS Code extension** (OpenRouter, free model, "asks first" mode) to understand the codebase, review it for security issues, make a fix, and improve test coverage. My rule was: **every Code0 claim gets checked against the code, by running it, or with a test before I accept it.** The full log with prompts and results is in [`CODE0_LOG.md`](CODE0_LOG.md).
@@ -401,10 +415,12 @@ Each test file uses its own database, which is emptied after every test and drop
 | Costs are a single monthly figure; there is no history. | Store monthly snapshots and show cost trends over time. |
 | Alerts appear only inside the app. | Email or Slack notifications. |
 | One user per project; no teams or roles. | Organisations with roles (admin / viewer). |
-| The free Render instance sleeps when idle, so the first request can take 30–60 seconds. | Paid instance or a keep-alive ping. |
+| Not deployed publicly; it runs locally with one Docker command. If hosted on Render's free tier, the API sleeps when idle and the first request can take 30–60 seconds. | Paid instance or a keep-alive ping. |
 | Frontend has no automated tests; it was tested manually. | React Testing Library and Playwright end-to-end tests. |
 
 ## 13. Deployment (free tier)
+
+The app is not hosted publicly; the [quick start](#quick-start-needs-only-docker) runs it locally. These steps deploy it on free hosting services if needed.
 
 **1. Database: MongoDB Atlas**
 1. Create a free **M0** cluster and a database user.
@@ -422,10 +438,6 @@ Each test file uses its own database, which is emptied after every test and drop
 2. Environment variable: `VITE_API_URL=https://<your-api>.onrender.com/api`.
 3. Deploy, then put the Vercel URL into `CLIENT_URL` on Render and redeploy the API.
 
-<!-- TODO: add your live links here once deployed:
-- Frontend: https://...
-- API health: https://.../api/health
--->
 
 ---
 
