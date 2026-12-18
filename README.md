@@ -6,6 +6,14 @@
 
 CloudLedger is a full-stack MERN application for small teams that run resources on AWS, Azure and Google Cloud. You group resources into projects with monthly budgets. CloudLedger then shows where the money goes, warns when a project nears or exceeds its budget, and flags resources that look idle but are still costing money.
 
+### Live demo
+
+- **App:** https://cloudledger-sepia.vercel.app
+- **API health check:** https://cloudledger-6j5r.onrender.com/api/health
+- **Demo login:** `demo@cloudledger.dev` / `Demo1234`
+
+The frontend is on Vercel, the API on Render's free tier and the database on MongoDB Atlas (M0). The free API sleeps when idle, so the first request can take about 50 seconds.
+
 ![Dashboard](docs/screenshots/dashboard.png)
 
 ### Quick start (needs only Docker)
